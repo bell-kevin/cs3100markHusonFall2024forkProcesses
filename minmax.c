@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 int main(int argc, char *argv[]) {
     if (argc != 2) {
@@ -10,7 +11,7 @@ int main(int argc, char *argv[]) {
     const char *fileName = argv[1];
     FILE *file = fopen(fileName, "rb");
     if (!file) {
-        perror("File opening failed");
+        perror("Failed to open file");
         return 1;
     }
 
@@ -24,6 +25,10 @@ int main(int argc, char *argv[]) {
     }
 
     fclose(file);
-    printf("Min: %d, Max: %d\n", min, max);
+
+    // Write min and max to stdout (which will be read by the parent process)
+    write(STDOUT_FILENO, &min, sizeof(min));
+    write(STDOUT_FILENO, &max, sizeof(max));
+
     return 0;
 }
