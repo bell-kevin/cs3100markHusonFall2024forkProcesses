@@ -1,34 +1,44 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
+#include <sys/resource.h>
+#include <time.h>
 
 int main(int argc, char *argv[]) {
-    if (argc != 2) {
-        printf("Usage: minmax <file name>\n");
+    if (argc != 3) {
+        fprintf(stderr, "Usage: minmax <fork number> <file name>\n");
         return 1;
     }
 
-    const char *fileName = argv[1];
-    FILE *file = fopen(fileName, "rb");
-    if (!file) {
-        perror("Failed to open file");
+    int fork_num = atoi(argv[1]);
+    const char *fileName = argv[2];
+
+    FILE *ft = fopen(fileName, "rb");
+    if (!ft) {
+        perror("File opening failed");
         return 1;
     }
 
-    int num, min, max;
-    fread(&num, sizeof(int), 1, file);
-    min = max = num;
+    int num, min = __INT_MAX__, max = __INT_MIN__;
+    clock_t start_time = clock();
+    struct rusage usage_start, usage_end;
 
-    while (fread(&num, sizeof(int), 1, file) == 1) {
+    while (fread(&num, sizeof(int), 1, ft) == 1) {
         if (num < min) min = num;
         if (num > max) max = num;
     }
 
-    fclose(file);
+    fclose(ft);
 
-    // Write min and max to stdout (which will be read by the parent process)
-    write(STDOUT_FILENO, &min, sizeof(min));
-    write(STDOUT_FILENO, &max, sizeof(max));
+    clock_t end_time = clock();
+    double wall_time = ((double)(end_time - start_time)) / CLOCKS_PER_SEC;
+
+    // Get CPU time used by the child process
+    getrusage(RUSAGE_SELF, &usage_end);
+    double cpu_time = (double)(usage_end.ru_utime.tv_sec + usage_end.ru_utime.tv_usec / 1e6) -
+                      (double)(usage_start.ru_utime.tv_sec + usage_start.ru_utime.tv_usec / 1e6);
+
+    printf("child #: %d | pid: %d | min: %d | max: %d | Wall(sec): %f | CPU(sec): %f\n",
+           fork_num, getpid(), min, max, wall_time, cpu_time);
 
     return 0;
 }
