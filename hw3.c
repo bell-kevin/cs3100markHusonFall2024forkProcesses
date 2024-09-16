@@ -30,6 +30,13 @@ int main(int argc, char *argv[]) {
     int i;
     clock_t start_time = clock();
 
+    // Create pipes for communication
+    int pipe_fd[2];
+    if (pipe(pipe_fd) == -1) {
+        perror("Pipe failed");
+        exit(1);
+    }
+
     for (i = 0; i < numForks; i++) {
         pid = fork();
         if (pid < 0) {
@@ -37,6 +44,9 @@ int main(int argc, char *argv[]) {
             exit(1);
         } else if (pid == 0) {
             // Child process
+            close(pipe_fd[0]); // Close reading end of the pipe
+
+            // Execute the minmax program
             int min, max; // Variables to hold min and max values
             const char *args[] = {"minmax", fileName, NULL};
             execv("./minmax", (char *const *)args);
@@ -45,15 +55,20 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    // Parent process
+    close(pipe_fd[1]); // Close writing end of the pipe
+
     // Parent process waits for all children
     for (i = 0; i < numForks; i++) {
         int status;
         pid_t child_pid = wait(&status);
         if (WIFEXITED(status)) {
-            // Assuming minmax returns min and max through exit status
-            // You may need to adjust this part based on how minmax outputs results
-            // For example, if minmax prints results to stdout, you might need to capture that output
-            // Here we just print the child process info
+            // Read min and max values from the pipe
+            int min, max;
+            read(pipe_fd[0], &min, sizeof(min));
+            read(pipe_fd[0], &max, sizeof(max));
+
+            // Print child process info
             printf("child #: %d | pid: %d | min: %d | max: %d | Wall(sec): %f | CPU(sec): %f\n",
                    i, child_pid, min, max, 0.0, 0.0); // Replace 0.0 with actual timing values if needed
         }
