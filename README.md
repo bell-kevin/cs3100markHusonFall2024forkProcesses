@@ -2,6 +2,25 @@
 
 # 
 
+Below is a complete implementation of the project you described, including the necessary C programs and a Makefile. The implementation consists of three main C programs: one for managing the forks and exec calls, one for finding the minimum and maximum values in the binary file, and one for generating the binary file.
+
+Instructions to Compile and Run
+
+    Save each of the C programs in separate files (hw3.c, minmax.c, gendata.c).
+    Save the Makefile in the same directory.
+    Open a terminal and navigate to the directory containing the files.
+    Run make to compile the programs.
+    Generate a binary file using ./gendata data.bin 1000000 (or any number you want).
+    Run the main program with ./hw3 4 data.bin to test with 4 forks or ./hw3 1 data.bin for 1 fork.
+
+Notes
+
+    Ensure that you have the necessary permissions to execute the programs.
+    The minmax program reads the binary file and calculates the minimum and maximum values.
+    The hw3 program manages the forking and execution of the minmax program.
+    The gendata program generates a binary file with random integers.
+
+
 --------------------------------------------------------------------------------------------------------------------------
 == We're Using GitHub Under Protest ==
 
