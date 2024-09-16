@@ -10,6 +10,9 @@ void print_usage() {
 }
 
 int main(int argc, char *argv[]) {
+    // Print name
+    printf("Program by: Kevin Bell\n\n");
+
     if (argc != 3) {
         print_usage();
         return 1;
