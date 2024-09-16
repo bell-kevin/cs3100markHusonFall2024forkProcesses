@@ -4,15 +4,13 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
+#include <sys/resource.h>
 
 void print_usage() {
     printf("Usage: hw3 <number of forks> <file name to read>\n");
 }
 
 int main(int argc, char *argv[]) {
-    // Print name
-    printf("Program by: Kevin Bell\n\n");
-
     if (argc != 3) {
         print_usage();
         return 1;
@@ -26,56 +24,51 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    pid_t pid;
-    int i;
-    clock_t start_time = clock();
+    // Print your name
+    printf("My name is: Kevin Bell\n");
 
-    // Create pipes for communication
-    int pipe_fd[2];
-    if (pipe(pipe_fd) == -1) {
-        perror("Pipe failed");
-        exit(1);
+    int pipefd[2];
+    if (pipe(pipefd) == -1) {
+        perror("pipe");
+        return 1;
     }
 
-    for (i = 0; i < numForks; i++) {
-        pid = fork();
-        if (pid < 0) {
-            perror("Fork failed");
-            exit(1);
-        } else if (pid == 0) {
-            // Child process
-            close(pipe_fd[0]); // Close reading end of the pipe
+    clock_t start_time = clock();
+    struct rusage usage_start, usage_end;
 
-            // Execute the minmax program
-            int min, max; // Variables to hold min and max values
-            const char *args[] = {"minmax", fileName, NULL};
-            execv("./minmax", (char *const *)args);
-            perror("Exec failed");
+    for (int i = 0; i < numForks; i++) {
+        pid_t pid = fork();
+        if (pid == 0) {
+            // Child process
+            close(pipefd[0]); // Close read end
+            char arg[10];
+            sprintf(arg, "%d", i); // Pass the fork number as an argument
+            char *args[] = {"./minmax", arg, fileName, NULL};
+            execv(args[0], args);
+            perror("execv failed");
             exit(1);
+        } else if (pid < 0) {
+            perror("fork");
+            return 1;
         }
     }
 
     // Parent process
-    close(pipe_fd[1]); // Close writing end of the pipe
+    close(pipefd[1]); // Close write end
 
-    // Parent process waits for all children
-    for (i = 0; i < numForks; i++) {
-        int status;
-        pid_t child_pid = wait(&status);
-        if (WIFEXITED(status)) {
-            // Read min and max values from the pipe
-            int min, max;
-            read(pipe_fd[0], &min, sizeof(min));
-            read(pipe_fd[0], &max, sizeof(max));
-
-            // Print child process info
-            printf("child #: %d | pid: %d | min: %d | max: %d | Wall(sec): %f | CPU(sec): %f\n",
-                   i, child_pid, min, max, 0.0, 0.0); // Replace 0.0 with actual timing values if needed
-        }
+    for (int i = 0; i < numForks; i++) {
+        wait(NULL); // Wait for all child processes
     }
 
     clock_t end_time = clock();
-    double time_taken = ((double)(end_time - start_time)) / CLOCKS_PER_SEC;
-    printf("Time taken by parent process: %f seconds\n", time_taken);
+    double wall_time = ((double)(end_time - start_time)) / CLOCKS_PER_SEC;
+
+    // Get CPU time used by the parent process
+    getrusage(RUSAGE_SELF, &usage_end);
+    double cpu_time = (double)(usage_end.ru_utime.tv_sec + usage_end.ru_utime.tv_usec / 1e6) -
+                      (double)(usage_start.ru_utime.tv_sec + usage_start.ru_utime.tv_usec / 1e6);
+
+    printf("Wall clock time %f seconds, main CPU time %f.\n", wall_time, cpu_time);
+
     return 0;
 }
