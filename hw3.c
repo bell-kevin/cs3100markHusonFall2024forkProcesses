@@ -34,8 +34,8 @@ int main(int argc, char *argv[]) {
             exit(1);
         } else if (pid == 0) {
             // Child process
-            char *args[] = {"minmax", fileName, NULL};
-            execv("./minmax", args);
+            const char *args[] = {"minmax", fileName, NULL};
+            execv("./minmax", (char *const *)args);
             perror("Exec failed");
             exit(1);
         }
