@@ -1,5 +1,9 @@
 <a name="readme-top"></a>
 
+![p](https://github.com/bell-kevin/cs3100markHusonFall2024forkProcesses/blob/main/Screenshots/Screenshot%20from%202024-09-16%2018-25-04.png)
+
+![p](https://github.com/bell-kevin/cs3100markHusonFall2024forkProcesses/blob/main/Screenshots/Screenshot%20from%202024-09-23%2011-33-36.png)
+
 # Program - Creating new processes with fork
 
 THIS IS A LINUX ASSIGNMENT  NOT AN Xv6 Assignment.
